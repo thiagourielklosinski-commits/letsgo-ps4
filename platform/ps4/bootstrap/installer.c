@@ -34,13 +34,10 @@ static int finish_install(ps4_installer_validate_fn validate) {
         unlink(STAGING_PATH);
         return -1;
     }
-
-    /* Never replace an existing installation without an explicit UI action. */
     if (!destination_is_free()) {
         unlink(STAGING_PATH);
         return -1;
     }
-
     if (rename(STAGING_PATH, INSTALLED_PATH) != 0) {
         unlink(STAGING_PATH);
         return -1;
@@ -54,6 +51,7 @@ static int copy_to_staging(const char *source_path) {
     unsigned char buffer[64 * 1024];
     size_t count;
     unsigned long long total = 0;
+    int failed = 0;
 
     if (!source_path || !source_path[0]) return -1;
     source = fopen(source_path, "rb");
@@ -68,14 +66,15 @@ static int copy_to_staging(const char *source_path) {
         total += (unsigned long long)count;
         if (total > MAX_GAME_DATA_SIZE ||
             fwrite(buffer, 1, count, staging) != count) {
-            fclose(source);
-            fclose(staging);
-            unlink(STAGING_PATH);
-            return -1;
+            failed = 1;
+            break;
         }
     }
-
-    if (ferror(source) || fclose(source) != 0 || fclose(staging) != 0 || total == 0) {
+    if (ferror(source)) failed = 1;
+    if (fclose(source) != 0) failed = 1;
+    if (fclose(staging) != 0) failed = 1;
+    if (total == 0) failed = 1;
+    if (failed) {
         unlink(STAGING_PATH);
         return -1;
     }
@@ -95,7 +94,6 @@ int ps4_installer_install_url(const char *https_url,
                               ps4_installer_validate_fn validate) {
     if (!https_url || strncmp(https_url, "https://", 8) != 0 ||
         !download || !validate || !destination_is_free()) return -1;
-
     unlink(STAGING_PATH);
     if (download(https_url, STAGING_PATH) != 0) {
         unlink(STAGING_PATH);
