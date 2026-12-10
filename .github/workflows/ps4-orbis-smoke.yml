@@ -47,6 +47,12 @@ jobs:
           test -f "$sdk_root/lib/crt1.o"
           test -x "$sdk_root/bin/linux/create-fself"
 
+      - name: Configure and compile OpenOrbis CMake smoke target
+        run: |
+          cmake -S platform/ps4/toolchain-smoke -B "$RUNNER_TEMP/ps4-toolchain-smoke" \
+            -G Ninja -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/platform/ps4/toolchain.cmake"
+          cmake --build "$RUNNER_TEMP/ps4-toolchain-smoke" --verbose
+
       - name: Build PS4 bootstrap ELF and eboot.bin
         run: |
           make -C platform/ps4/bootstrap clean all \
