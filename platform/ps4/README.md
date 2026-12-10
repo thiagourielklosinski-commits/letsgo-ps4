@@ -1,39 +1,26 @@
 # PS4 platform layer
 
-This directory is reserved for the PlayStation 4 homebrew platform implementation.
+This branch contains OpenOrbis scaffolding for a future PS4 port. The bootstrap ELF/SELF is not the Pokémon runtime and is not an installable FPKG.
 
-## Current status
+## Implemented scaffolding
 
-This is scaffolding/documentation only. There is no PS4 executable, ELF, FPKG, graphics backend, audio backend, or controller backend in this branch yet.
+- OpenOrbis toolchain smoke build and bootstrap.
+- Persistent data layout under `/data/ps4lgp/{game,saves,config,logs}`.
+- First-run settings creation without overwriting existing settings.
+- Initial DualShock 4 input adapter source; it is not yet integrated into the game runtime.
+- Installer core with manual local-file staging and a callback interface for HTTPS downloads.
+- Host tests for storage and installer staging/validation behavior.
 
-## Required implementation
+## Installer contract
 
-The current runtime in `runtime/src` is Windows-oriented. A PS4 port must replace or abstract, at minimum:
+The installer stages data at `game/.incoming.part`, enforces a non-empty regular file and a 16 GiB upper bound, calls a required format/manifest validator, and only then moves it to `game/game-data.bin`. It refuses to overwrite an existing installation and removes failed staging files.
 
-- process startup and shutdown;
-- file access and writable application data;
-- threads, synchronization, virtual memory, and guest-code execution;
-- monotonic timing and frame pacing;
-- DualShock input;
-- audio output;
-- graphics device and shader pipeline;
-- error reporting and logging.
+Manual installation currently accepts a local path; a PS4 file-picker UI is not implemented. URL installation currently requires an HTTPS downloader adapter; MediaFire redirect handling, TLS transport, progress UI, and the actual network backend are not implemented. The validator must verify a supported dump format and a trusted manifest/hash policy; a file extension or file size alone is not validation.
 
-Do not compile the existing Windows target by merely changing compiler flags. The current root `CMakeLists.txt` links Windows libraries and SDL3/Vulkan-oriented code.
+Use only game data the user is legally entitled to use. Do not add game dumps, keys, firmware, or proprietary SDK files to the repository or CI artifacts.
 
-## Toolchain policy
+## Required platform work
 
-Before adding build commands, verify the exact OpenOrbis toolchain version, compiler target, linker, SDK headers/libraries, and packaging utilities from their official distribution. Do not download proprietary Sony SDK components or include them in CI.
+The upstream runtime in `runtime/src` is Windows-oriented. A real port still needs startup/shutdown integration, filesystem, threads, synchronization, virtual memory, guest execution, timing, DualShock integration, audio, graphics/shaders, UI, error handling, and packaging.
 
-The first technical milestone is a minimal PS4 homebrew ELF that can be built reproducibly. Only after that succeeds should this directory gain platform source files and CMake targets.
-
-## User data layout
-
-The intended runtime data root is `/data/ps4lgp/`:
-
-- `game/` — locally supplied game data, if the final loader design requires copying it;
-- `saves/` — game saves;
-- `config/settings.ini` — user settings;
-- `logs/` — diagnostic logs.
-
-The application must create these directories at first launch and handle storage errors safely. No game dump, keys, firmware, or copyrighted assets belong in this repository or public CI artifacts.
+Do not compile the existing Windows target by merely changing compiler flags. Its root CMake target links Windows libraries and SDL3/Vulkan-oriented code. A PS4 graphics backend must be selected and validated separately.
