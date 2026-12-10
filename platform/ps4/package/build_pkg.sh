@@ -42,7 +42,7 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -s "$BOOTSTRAP_DIR/eboot.bin" ]] || { echo "ERROR: build bootstrap first; missing eboot.bin" >&2; exit 2; }
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/sce_sys"
+mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
 cp "$BOOTSTRAP_DIR/eboot.bin" "$STAGE/eboot.bin"
 python3 "$HERE/make_placeholder_icon.py" "$STAGE/sce_sys/icon0.png"
 
@@ -65,7 +65,7 @@ set_entry DOWNLOAD_DATA_SIZE Integer 4 0
 
 (
   cd "$STAGE"
-  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --path .
+  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
   "$PKG_TOOL" pkg_build pkg.gp4 "$OUT_DIR"
 )
 PKG_PATH="$OUT_DIR/$CONTENT_ID.pkg"
