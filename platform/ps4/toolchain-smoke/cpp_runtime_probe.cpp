@@ -7,7 +7,8 @@
 #include <thread>
 #include <vector>
 
-namespace {
+// Keep an externally visible symbol so -Wunused-function does not reject
+// this compile-only translation unit.
 void ps4_cpp_runtime_probe() {
     std::mutex lock;
     std::vector<std::string> paths;
@@ -20,4 +21,3 @@ void ps4_cpp_runtime_probe() {
     const auto elapsed = std::chrono::steady_clock::now().time_since_epoch();
     (void)elapsed;
 }
-} // namespace
