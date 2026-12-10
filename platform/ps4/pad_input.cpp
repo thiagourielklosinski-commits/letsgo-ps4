@@ -32,7 +32,7 @@ bool initialize() {
 
     // UserService supplies the active local user required by scePadOpen.
     int rc = sceUserServiceInitialize(nullptr);
-    if (rc != 0 && rc != 0x80960003) return false;
+    if (rc != 0 && static_cast<uint32_t>(rc) != 0x80960003u) return false;
 
     if (sceUserServiceGetInitialUser(&g_user_id) != 0 || g_user_id < 0)
         return false;
