@@ -66,6 +66,11 @@ jobs:
             -G Ninja -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/platform/ps4/toolchain.cmake"
           cmake --build "$RUNNER_TEMP/ps4-toolchain-smoke" --verbose
 
+      - name: Install .NET Core runtime for LibOrbisPkg
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 3.1.x
+
       - name: Build PS4 bootstrap ELF and eboot.bin
         run: |
           make -C platform/ps4/bootstrap clean all \
@@ -79,6 +84,13 @@ jobs:
           file platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
           file platform/ps4/bootstrap/eboot.bin
 
+      - name: Build and validate bootstrap fake PKG
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+        run: |
+          OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN" bash platform/ps4/package/build_pkg.sh
+          test -s out/pkg/IV0000-LGPX00001_00-LGPBOOTSTRAP0000.pkg
+
       - name: Upload OpenOrbis smoke artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -86,5 +98,6 @@ jobs:
           path: |
             platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
             platform/ps4/bootstrap/eboot.bin
+            out/pkg/IV0000-LGPX00001_00-LGPBOOTSTRAP0000.pkg
           if-no-files-found: error
           retention-days: 7
