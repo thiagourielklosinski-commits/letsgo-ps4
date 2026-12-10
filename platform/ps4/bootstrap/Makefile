@@ -1,12 +1,10 @@
-# Minimal Linux OpenOrbis build based on the official hello_world sample.
-# This creates a test ELF and SELF eboot.bin; it is not the Pokémon runtime.
-
+# Minimal OpenOrbis bootstrap. This is not the Pokémon runtime or an FPKG.
 CC ?= clang
 LD ?= ld.lld
 OO_PS4_TOOLCHAIN ?= $(shell printenv OO_PS4_TOOLCHAIN)
 BUILD_DIR := build
 NAME := letsgo_ps4_bootstrap
-OBJS := $(BUILD_DIR)/main.o $(BUILD_DIR)/storage.o
+OBJS := $(BUILD_DIR)/main.o $(BUILD_DIR)/storage.o $(BUILD_DIR)/installer.o
 ELF := $(BUILD_DIR)/$(NAME).elf
 OELF := $(BUILD_DIR)/$(NAME).oelf
 EBOOT := eboot.bin
@@ -21,7 +19,7 @@ all: $(EBOOT)
 $(BUILD_DIR):
 	mkdir -p $@
 
-$(BUILD_DIR)/%.o: %.c storage.h | $(BUILD_DIR)
+$(BUILD_DIR)/%.o: %.c storage.h installer.h | $(BUILD_DIR)
 	$(CC) --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c \
 		-isysroot "$(OO_PS4_TOOLCHAIN)" \
 		-isystem "$(OO_PS4_TOOLCHAIN)/include" \
