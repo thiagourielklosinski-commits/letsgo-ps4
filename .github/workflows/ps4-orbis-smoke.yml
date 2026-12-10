@@ -47,6 +47,12 @@ jobs:
           test -f "$sdk_root/lib/crt1.o"
           test -x "$sdk_root/bin/linux/create-fself"
 
+      - name: Test PS4 persistent storage behavior on host
+        run: |
+          cmake -S platform/ps4/storage-tests -B "$RUNNER_TEMP/ps4-storage-tests"
+          cmake --build "$RUNNER_TEMP/ps4-storage-tests" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/ps4-storage-tests" --output-on-failure
+
       - name: Configure and compile OpenOrbis CMake smoke target
         run: |
           cmake -S platform/ps4/toolchain-smoke -B "$RUNNER_TEMP/ps4-toolchain-smoke" \
