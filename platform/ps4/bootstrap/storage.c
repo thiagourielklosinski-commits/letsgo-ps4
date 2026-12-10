@@ -1,0 +1,77 @@
+#include "storage.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#define LGP_ROOT   "/data/ps4lgp"
+#define LGP_GAME   LGP_ROOT "/game"
+#define LGP_SAVES  LGP_ROOT "/saves"
+#define LGP_CONFIG LGP_ROOT "/config"
+#define LGP_LOGS   LGP_ROOT "/logs"
+
+static FILE *g_log_file;
+
+static int ensure_directory(const char *path) {
+    struct stat info;
+
+    if (mkdir(path, 0777) == 0) return 0;
+    if (errno != EEXIST) return -1;
+    if (stat(path, &info) != 0 || !S_ISDIR(info.st_mode)) return -1;
+    return 0;
+}
+
+static int create_default_settings(void) {
+    const char *path = LGP_CONFIG "/settings.ini";
+    FILE *file = fopen(path, "r");
+
+    if (file) {
+        fclose(file);
+        return 0; /* Never overwrite the user's existing settings. */
+    }
+    if (errno != ENOENT) return -1;
+
+    file = fopen(path, "w");
+    if (!file) return -1;
+    if (fputs("# Pokemon Let's Go PS4 settings\n"
+              "fps=30\n"
+              "width=1280\n"
+              "height=720\n"
+              "scale=1\n"
+              "vsync=1\n", file) < 0) {
+        fclose(file);
+        return -1;
+    }
+    if (fclose(file) != 0) return -1;
+    return 0;
+}
+
+int ps4_storage_init(void) {
+    if (ensure_directory(LGP_ROOT) != 0 ||
+        ensure_directory(LGP_GAME) != 0 ||
+        ensure_directory(LGP_SAVES) != 0 ||
+        ensure_directory(LGP_CONFIG) != 0 ||
+        ensure_directory(LGP_LOGS) != 0) {
+        return -1;
+    }
+
+    if (create_default_settings() != 0) return -1;
+    g_log_file = fopen(LGP_LOGS "/startup.log", "a");
+    if (!g_log_file) return -1;
+    return 0;
+}
+
+void ps4_storage_log(const char *message) {
+    if (!g_log_file || !message) return;
+    fputs(message, g_log_file);
+    fputc('\n', g_log_file);
+    fflush(g_log_file);
+}
+
+void ps4_storage_shutdown(void) {
+    if (g_log_file) {
+        fclose(g_log_file);
+        g_log_file = NULL;
+    }
+}
