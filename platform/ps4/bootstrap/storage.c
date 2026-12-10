@@ -5,7 +5,11 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-#define LGP_ROOT   "/data/ps4lgp"
+#ifndef PS4_STORAGE_ROOT
+#define PS4_STORAGE_ROOT "/data/ps4lgp"
+#endif
+
+#define LGP_ROOT   PS4_STORAGE_ROOT
 #define LGP_GAME   LGP_ROOT "/game"
 #define LGP_SAVES  LGP_ROOT "/saves"
 #define LGP_CONFIG LGP_ROOT "/config"
@@ -48,6 +52,7 @@ static int create_default_settings(void) {
 }
 
 int ps4_storage_init(void) {
+    if (g_log_file) return 0;
     if (ensure_directory(LGP_ROOT) != 0 ||
         ensure_directory(LGP_GAME) != 0 ||
         ensure_directory(LGP_SAVES) != 0 ||
