@@ -23,7 +23,7 @@ jobs:
       - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 make ca-certificates curl
+          sudo apt-get install -y make ca-certificates curl file
 
       - name: Download and verify OpenOrbis v0.5.4
         shell: bash
@@ -48,7 +48,7 @@ jobs:
       - name: Build PS4 bootstrap ELF and eboot.bin
         run: |
           make -C platform/ps4/bootstrap clean all \
-            CC=clang-18 LD=ld.lld-18 \
+            CC=clang LD=ld.lld \
             OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN"
 
       - name: Verify outputs
