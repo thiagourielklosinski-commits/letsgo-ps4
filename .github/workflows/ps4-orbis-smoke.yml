@@ -1,0 +1,41 @@
+name: PS4 OpenOrbis smoke build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Ps4-port]
+    paths:
+      - "platform/ps4/**"
+      - ".github/workflows/ps4-orbis-smoke.yml"
+
+# A self-hosted runner is required because the OpenOrbis SDK is not installed
+# on GitHub-hosted runners. Configure it with labels: self-hosted, linux, x64, orbis.
+jobs:
+  bootstrap-elf:
+    runs-on: [self-hosted, linux, x64, orbis]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify OpenOrbis and LLVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${OO_PS4_TOOLCHAIN:?Set OO_PS4_TOOLCHAIN to the installed OpenOrbis SDK root}"
+          test -d "$OO_PS4_TOOLCHAIN/include"
+          test -d "$OO_PS4_TOOLCHAIN/lib"
+          clang --version
+          clang++ --version
+          ld.lld --version
+      - name: Configure bootstrap smoke target
+        run: |
+          cmake -S platform/ps4/bootstrap -B build/ps4-bootstrap -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/platform/ps4/toolchain.cmake"
+      - name: Compile bootstrap ELF
+        run: cmake --build build/ps4-bootstrap --verbose
+      - name: Upload bootstrap ELF (not a game build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-openorbis-bootstrap-elf
+          path: build/ps4-bootstrap/letsgo_ps4_bootstrap
+          if-no-files-found: error
+          retention-days: 7
