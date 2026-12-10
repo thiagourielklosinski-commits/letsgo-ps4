@@ -53,6 +53,12 @@ jobs:
           cmake --build "$RUNNER_TEMP/ps4-storage-tests" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/ps4-storage-tests" --output-on-failure
 
+      - name: Test PS4 installer core on host
+        run: |
+          cmake -S platform/ps4/installer-tests -B "$RUNNER_TEMP/ps4-installer-tests"
+          cmake --build "$RUNNER_TEMP/ps4-installer-tests" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/ps4-installer-tests" --output-on-failure
+
       - name: Configure and compile OpenOrbis CMake smoke target
         run: |
           cmake -S platform/ps4/toolchain-smoke -B "$RUNNER_TEMP/ps4-toolchain-smoke" \
