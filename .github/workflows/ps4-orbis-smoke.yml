@@ -53,7 +53,8 @@ jobs:
           cmake --build "$RUNNER_TEMP/ps4-storage-tests" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/ps4-storage-tests" --output-on-failure
 
-      # The test CMake definition must quote the temporary root as a C string.\n      - name: Test PS4 installer core on host
+      # The test CMake definition must quote the temporary root as a C string.
+      - name: Test PS4 installer core on host
         run: |
           cmake -S platform/ps4/installer-tests -B "$RUNNER_TEMP/ps4-installer-tests"
           cmake --build "$RUNNER_TEMP/ps4-installer-tests" --parallel 2
