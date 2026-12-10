@@ -45,3 +45,9 @@ These are CI build checks only. The bootstrap has not been launched on PS4 hardw
 8. Build and test a real FPKG only after the runtime is functional.
 
 The workflow must not claim to produce a Pokémon-ready FPKG until runtime and packaging are real and reproducibly validated. Never include proprietary game data, keys, firmware or SDK files in repository contents or public CI artifacts.
+
+## PKG packaging scaffold
+
+- A repeatable fake-PKG staging script now creates `sce_sys/param.sfo`, a neutral placeholder `icon0.png`, a GP4 manifest, and a PKG from the current bootstrap EBOOT.
+- The CI workflow now attempts to build and validate this bootstrap-only PKG and upload it with the ELF/EBOOT artifacts.
+- This package contains only the bootstrap smoke-test application. It does not contain the Pokémon runtime or game data, and has not been tested on PS4 hardware.
