@@ -24,7 +24,8 @@ fi
 [[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || { echo "Invalid VERSION: expected NN.NN" >&2; exit 2; }
 CONTENT_LABEL="$(printf '%s' "$CONTENT_LABEL" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9')"
 [[ ${#CONTENT_LABEL} -le 16 && ${#CONTENT_LABEL} -gt 0 ]] || { echo "CONTENT_LABEL must contain 1-16 alphanumeric characters" >&2; exit 2; }
-CONTENT_LABEL="$(printf '%-16s' "$CONTENT_LABEL" | tr ' ' '0')"
+CONTENT_LABEL="${CONTENT_LABEL}0000000000000000"
+CONTENT_LABEL="${CONTENT_LABEL:0:16}"
 CONTENT_ID="IV0000-${TITLE_ID}_00-${CONTENT_LABEL}"
 
 if [[ -x "$SDK/bin/linux/create-gp4" ]]; then
