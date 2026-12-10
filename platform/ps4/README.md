@@ -24,3 +24,7 @@ Use only game data the user is legally entitled to use. Do not add game dumps, k
 The upstream runtime in `runtime/src` is Windows-oriented. A real port still needs startup/shutdown integration, filesystem, threads, synchronization, virtual memory, guest execution, timing, DualShock integration, audio, graphics/shaders, UI, error handling, and packaging.
 
 Do not compile the existing Windows target by merely changing compiler flags. Its root CMake target links Windows libraries and SDL3/Vulkan-oriented code. A PS4 graphics backend must be selected and validated separately.
+
+## Fake-PKG packaging scaffold
+
+`platform/ps4/package/build_pkg.sh` stages the current bootstrap EBOOT, creates a neutral 512x512 opaque placeholder icon, generates `sce_sys/param.sfo` and `pkg.gp4`, builds a fake PKG with OpenOrbis LibOrbisPkg, and validates the result. CI is configured to upload this bootstrap-only PKG when the packaging step passes. It is a packaging pipeline smoke test, not the Pokémon game package and not proof of PS4 launch compatibility. See `platform/ps4/package/README.md`.
