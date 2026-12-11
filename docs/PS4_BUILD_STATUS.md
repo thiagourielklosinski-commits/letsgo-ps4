@@ -8,6 +8,7 @@ Last updated: 2026-12-11
 - Host storage and installer-core tests pass.
 - The graphics backend, runtime bridge and DualShock 4 adapter are cross-compiled to object files.
 - Bootstrap-only fake PKG is built and validated by LibOrbisPkg in CI.
+- Package staging includes the standard OpenOrbis support PRXs (`libc.prx`, `libSceFios2.prx`, and `right.sprx`); CI builds them from the pinned upstream v0.5.4 source. This fixes a known missing-module cause of launch-time corruption errors, but hardware validation is still required.
 - These are compile/package checks, not a playable game build or hardware-tested FPKG.
 
 ## Current bootstrap state
