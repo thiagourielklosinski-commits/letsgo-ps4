@@ -88,7 +88,7 @@ jobs:
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
         run: |
-          OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN" bash platform/ps4/package/build_pkg.sh
+          OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN" bash platform/ps4/package/build_bootstrap_pkg.sh
           test -s out/pkg/IV0000-LGPX00001_00-LGPBOOTSTRAP0000.pkg
 
       - name: Upload OpenOrbis smoke artifacts
