@@ -26,6 +26,7 @@ Those helpers are covered by host tests, but are not currently called by the boo
 - `graphics/graphics_backend.h/.cpp`: an implemented CPU-framebuffer startup-display backend using OpenOrbis `SceVideoOut`, kernel direct memory, two framebuffers and flip submission. It includes simple loading and missing-game panel drawing primitives. CI cross-compiles this source as an object, but it is not linked into the bootstrap, called at runtime, or verified on a PS4. It is not the game's accelerated GNM/GNMX renderer and currently has no readable text/font or packaged title-art layer.
 - `pad_input.cpp`: DualShock 4 input adapter. CI cross-compiles it, but it is not linked into the bootstrap or connected to a running game loop.
 - `package/build_pkg.sh`: production packaging requires `runtime/build/eboot.bin` and refuses to fall back to the bootstrap.
+- Both package builders include the OpenOrbis support modules `libc.prx`, `libSceFios2.prx`, and `right.sprx`, built from the official v0.5.4 source during CI. They are not stored as binary assets in this repository.
 - `package/build_bootstrap_pkg.sh`: separate bootstrap-only packaging smoke test used by CI.
 
 ## Installer status
