@@ -20,7 +20,7 @@ if [[ -z "$SDK" || ! -d "$SDK" ]]; then
   exit 2
 fi
 [[ "$TITLE_ID" =~ ^[A-Z]{4}[0-9]{5}$ ]] || { echo "Invalid TITLE_ID" >&2; exit 2; }
-[[ "$VERSION" =~ ^[0-9]{2}\\.[0-9]{2}$ ]] || { echo "Invalid VERSION" >&2; exit 2; }
+[[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || { echo "Invalid VERSION" >&2; exit 2; }
 CONTENT_LABEL="${CONTENT_LABEL^^}"
 CONTENT_LABEL="$(printf "%s" "$CONTENT_LABEL" | tr -cd "A-Z0-9")"
 [[ ${#CONTENT_LABEL} -le 16 && ${#CONTENT_LABEL} -gt 0 ]] || { echo "Invalid CONTENT_LABEL" >&2; exit 2; }
