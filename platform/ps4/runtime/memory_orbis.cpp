@@ -34,6 +34,13 @@ constexpr uint64_t kPage = 0x1000;
 uint64_t page_down(uint64_t value) { return value & ~(kPage - 1); }
 uint64_t page_up(uint64_t value) { return (value + kPage - 1) & ~(kPage - 1); }
 
+bool decommit(uint64_t addr, uint64_t size) {
+    /* Replace committed pages with fresh inaccessible pages, releasing backing. */
+    void* mapped = mmap(reinterpret_cast<void*>(addr), static_cast<size_t>(size),
+                        PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
+    return mapped == reinterpret_cast<void*>(addr);
+}
+
 void reserve(uint64_t base, uint64_t size, const char* what) {
     void* p = mmap(reinterpret_cast<void*>(base), static_cast<size_t>(size),
                    PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
@@ -128,11 +135,7 @@ uint64_t mem_heap_set_size(uint64_t size) {
     } else if (size < g_heap_size) {
         const uint64_t start = kHeapBase + size;
         const uint64_t length = g_heap_size - size;
-        if (mprotect(reinterpret_cast<void*>(start), static_cast<size_t>(length), PROT_NONE) != 0)
-            return 0;
-#ifdef MADV_DONTNEED
-        madvise(reinterpret_cast<void*>(start), static_cast<size_t>(length), MADV_DONTNEED);
-#endif
+        if (!decommit(start, length)) return 0;
     }
     untrack_locked(kHeapBase, kHeapRegionSize);
     if (size) g_map[kHeapBase] = {size, kMemHeap, 3};
@@ -156,8 +159,10 @@ uint32_t mem_map_alias(uint64_t dst, uint64_t src, uint64_t size) {
                 static_cast<size_t>(size));
     const uint64_t start = page_down(src);
     const uint64_t end = page_up(src + size);
-    if (mprotect(reinterpret_cast<void*>(start), static_cast<size_t>(end - start), PROT_NONE) != 0)
+    if (mprotect(reinterpret_cast<void*>(start), static_cast<size_t>(end - start), PROT_NONE) != 0) {
+        decommit(dst, page_up(dst + size) - page_down(dst));
         return 0xD401;
+    }
     const MemInfo info = mem_query(dst);
     (void)info;
     mem_track(dst, size,
@@ -174,11 +179,7 @@ uint32_t mem_unmap_alias(uint64_t dst, uint64_t src, uint64_t size) {
                 static_cast<size_t>(size));
     const uint64_t dst_start = page_down(dst);
     const uint64_t dst_end = page_up(dst + size);
-    if (mprotect(reinterpret_cast<void*>(dst_start), static_cast<size_t>(dst_end - dst_start),
-                 PROT_NONE) != 0) return 0xD401;
-#ifdef MADV_DONTNEED
-    madvise(reinterpret_cast<void*>(dst_start), static_cast<size_t>(dst_end - dst_start), MADV_DONTNEED);
-#endif
+    if (!decommit(dst_start, dst_end - dst_start)) return 0xD401;
     mem_untrack(dst, size);
     return 0;
 }
