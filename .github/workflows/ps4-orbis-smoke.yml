@@ -66,6 +66,23 @@ jobs:
             -G Ninja -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/platform/ps4/toolchain.cmake"
           cmake --build "$RUNNER_TEMP/ps4-toolchain-smoke" --verbose
 
+      - name: Compile PS4 runtime bridge, DualShock 4 input and graphics boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ps4-platform-objects"
+          CXX="$(command -v clang++)"
+          COMMON=(--target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables
+            -isysroot "$OO_PS4_TOOLCHAIN" -isystem "$OO_PS4_TOOLCHAIN/include"
+            -isystem "$OO_PS4_TOOLCHAIN/include/c++/v1" -std=c++20 -Wall -Wextra
+            -Iruntime/include -Iruntime/src -Iplatform/ps4)
+          "$CXX" "${COMMON[@]}" -c platform/ps4/pad_input.cpp \\
+            -o "$RUNNER_TEMP/ps4-platform-objects/pad_input.o"
+          "$CXX" "${COMMON[@]}" -c platform/ps4/runtime/runtime_bridge.cpp \\
+            -o "$RUNNER_TEMP/ps4-platform-objects/runtime_bridge.o"
+          "$CXX" "${COMMON[@]}" -c platform/ps4/graphics/graphics_backend.cpp \\
+            -o "$RUNNER_TEMP/ps4-platform-objects/graphics_backend.o"
+
       - name: Install .NET Core runtime for LibOrbisPkg
         uses: actions/setup-dotnet@v4
         with:
