@@ -83,7 +83,8 @@ PKG_PATH="$OUT_DIR/$CONTENT_ID.pkg"
 VERIFY_DIR="$(mktemp -d)"
 trap 'rm -rf "$VERIFY_DIR"' EXIT
 "$PKG_TOOL" pkg_extractinnerpfs "$PKG_PATH" "$VERIFY_DIR/inner.pfs"
-"$PKG_TOOL" pfs_extract "$VERIFY_DIR/inner.pfs" "$VERIFY_DIR/inner"
+"$PKG_TOOL" pfs_extract --verbose "$VERIFY_DIR/inner.pfs" "$VERIFY_DIR/inner"
+find "$VERIFY_DIR/inner" -maxdepth 5 -type f -print | sort
 for required in \
   sce_module/libc.prx \
   sce_module/libSceFios2.prx \
