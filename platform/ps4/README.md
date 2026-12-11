@@ -28,7 +28,7 @@ Those helpers are covered by host tests, but are not currently called by the boo
 
 ## Installer status
 
-The installer core supports local-file staging and callback-driven HTTPS downloads, requires a validator callback, limits input size and refuses overwrite. A PS4 file picker, URL-entry UI, TLS downloader/MediaFire redirect logic and real trusted dump validator remain unimplemented. The current installer is a generic single-file staging layer and is not adapted to import and validate the three required inputs above.
+The installer core now stages the three expected inputs (`base.nsp`, `update.nsp` and `prod.keys`) as one set, requires a separate validator for each, limits each input size, gates URL callbacks to HTTPS and refuses to overwrite existing destinations. It uses temporary files and only publishes the complete set after all three validators pass. A PS4 file picker, URL-entry UI, production TLS downloader/MediaFire redirect logic and real trusted NSP/key validators remain unimplemented; the current callbacks are interfaces, not a working end-user installer.
 
 ## Major remaining work
 
