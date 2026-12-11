@@ -32,6 +32,7 @@ constexpr unsigned kAlignment = 0x200000;
 int g_video = -1;
 int g_active = 0;
 bool g_buffers_registered = false;
+bool g_direct_memory_allocated = false;
 unsigned g_width = kDefaultWidth;
 unsigned g_height = kDefaultHeight;
 size_t g_frame_bytes = 0;
@@ -109,6 +110,7 @@ extern "C" int ps4_graphics_backend_init(const ps4_graphics_config *config) {
     int rc = sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(),
         g_allocation_bytes, kAlignment, 3, &g_direct_offset);
     if (rc < 0) { ps4_graphics_backend_shutdown(); return -3; }
+    g_direct_memory_allocated = true;
 
     rc = sceKernelMapDirectMemory(&g_video_memory, g_allocation_bytes,
         0x33, 0, g_direct_offset, kAlignment);
@@ -187,11 +189,12 @@ extern "C" void ps4_graphics_backend_shutdown(void) {
         g_video = -1;
         g_buffers_registered = false;
     }
-    if (g_video_memory && g_allocation_bytes) {
+    if (g_direct_memory_allocated && g_allocation_bytes) {
         sceKernelReleaseDirectMemory(g_direct_offset, g_allocation_bytes);
     }
     g_video_memory = nullptr;
     g_frames[0] = g_frames[1] = nullptr;
     g_direct_offset = 0;
+    g_direct_memory_allocated = false;
     g_allocation_bytes = g_frame_bytes = 0;
 }
