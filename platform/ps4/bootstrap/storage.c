@@ -67,6 +67,29 @@ int ps4_storage_init(void) {
     return 0;
 }
 
+static int nonempty_regular_file(const char *path) {
+    struct stat info;
+    if (stat(path, &info) != 0) {
+        if (errno == ENOENT || errno == ENOTDIR) return 0;
+        return -1;
+    }
+    return S_ISREG(info.st_mode) && info.st_size > 0 ? 1 : 0;
+}
+
+int ps4_storage_game_ready(void) {
+    static const char *const required[] = {
+        LGP_GAME "/base.nsp",
+        LGP_GAME "/update.nsp",
+        LGP_GAME "/prod.keys"
+    };
+    unsigned i;
+    for (i = 0; i < sizeof(required) / sizeof(required[0]); ++i) {
+        int result = nonempty_regular_file(required[i]);
+        if (result <= 0) return result;
+    }
+    return 1;
+}
+
 void ps4_storage_log(const char *message) {
     if (!g_log_file || !message) return;
     fputs(message, g_log_file);
