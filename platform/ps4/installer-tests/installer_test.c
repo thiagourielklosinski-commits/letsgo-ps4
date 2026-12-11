@@ -7,8 +7,12 @@
 
 #define ROOT PS4_STORAGE_ROOT
 #define GAME_DIR ROOT "/game"
-#define INSTALLED GAME_DIR "/game-data.bin"
-#define STAGING GAME_DIR "/.incoming.part"
+#define BASE GAME_DIR "/base.nsp"
+#define UPDATE GAME_DIR "/update.nsp"
+#define KEYS GAME_DIR "/prod.keys"
+#define STAGE_BASE GAME_DIR "/.base.nsp.part"
+#define STAGE_UPDATE GAME_DIR "/.update.nsp.part"
+#define STAGE_KEYS GAME_DIR "/.prod.keys.part"
 #define SOURCE ROOT "/source.dump"
 
 static int validate_fixture(const char *path) {
@@ -25,7 +29,7 @@ static int mock_download(const char *url, const char *output_path) {
     FILE *in;
     char buffer[64];
     size_t n;
-    if (strcmp(url, "https://example.invalid/owned-dump") != 0) return -1;
+    if (strncmp(url, "https://example.invalid/", 24) != 0) return -1;
     in = fopen(SOURCE, "rb");
     if (!in) return -1;
     out = fopen(output_path, "wb");
@@ -39,8 +43,20 @@ static int mock_download(const char *url, const char *output_path) {
     return fclose(out) == 0 ? 0 : -1;
 }
 
+static void remove_installed(void) {
+    unlink(BASE);
+    unlink(UPDATE);
+    unlink(KEYS);
+}
+
+static int installed_set_is_complete(void) {
+    struct stat a, b, c;
+    return stat(BASE, &a) == 0 && a.st_size > 0 &&
+           stat(UPDATE, &b) == 0 && b.st_size > 0 &&
+           stat(KEYS, &c) == 0 && c.st_size > 0;
+}
+
 int main(void) {
-    struct stat info;
     FILE *file;
     mkdir(ROOT, 0777);
     mkdir(GAME_DIR, 0777);
@@ -50,25 +66,47 @@ int main(void) {
     fputs("LGPTEST-user-owned-fixture", file);
     if (fclose(file) != 0) return 1;
 
-    if (ps4_installer_install_file(SOURCE, validate_fixture) != 0) return 2;
-    if (stat(INSTALLED, &info) != 0 || info.st_size <= 0) return 3;
-    if (ps4_installer_install_file(SOURCE, validate_fixture) == 0) return 4;
+    if (ps4_installer_install_game_files(
+            SOURCE, SOURCE, SOURCE,
+            validate_fixture, validate_fixture, validate_fixture) != 0) return 2;
+    if (!installed_set_is_complete()) return 3;
+    if (ps4_installer_install_game_files(
+            SOURCE, SOURCE, SOURCE,
+            validate_fixture, validate_fixture, validate_fixture) == 0) return 4;
 
-    unlink(INSTALLED);
-    if (ps4_installer_install_url("http://example.invalid/file",
-                                  mock_download, validate_fixture) == 0) return 5;
-    if (ps4_installer_install_url("https://example.invalid/owned-dump",
-                                  mock_download, validate_fixture) != 0) return 6;
-    unlink(INSTALLED);
+    remove_installed();
+    if (ps4_installer_download_game_files(
+            "http://example.invalid/base",
+            "https://example.invalid/update",
+            "https://example.invalid/keys", mock_download,
+            validate_fixture, validate_fixture, validate_fixture) == 0) return 5;
+    if (access(STAGE_BASE, F_OK) == 0 ||
+        access(STAGE_UPDATE, F_OK) == 0 ||
+        access(STAGE_KEYS, F_OK) == 0) return 6;
 
+    if (ps4_installer_download_game_files(
+            "https://example.invalid/base",
+            "https://example.invalid/update",
+            "https://example.invalid/keys", mock_download,
+            validate_fixture, validate_fixture, validate_fixture) != 0) return 7;
+    if (!installed_set_is_complete()) return 8;
+
+    remove_installed();
     file = fopen(SOURCE, "wb");
-    if (!file) return 7;
+    if (!file) return 9;
     fputs("<html>not a game dump</html>", file);
     fclose(file);
-    if (ps4_installer_install_file(SOURCE, validate_fixture) == 0) return 8;
-    if (access(STAGING, F_OK) == 0) return 9;
+    if (ps4_installer_install_game_files(
+            SOURCE, SOURCE, SOURCE,
+            validate_fixture, validate_fixture, validate_fixture) == 0) return 10;
+    if (access(STAGE_BASE, F_OK) == 0 ||
+        access(STAGE_UPDATE, F_OK) == 0 ||
+        access(STAGE_KEYS, F_OK) == 0 ||
+        access(BASE, F_OK) == 0 ||
+        access(UPDATE, F_OK) == 0 ||
+        access(KEYS, F_OK) == 0) return 11;
 
-    puts("PS4 installer tests passed: manual copy, HTTPS gate, validation, no overwrite, cleanup");
+    puts("PS4 installer tests passed: three-file staging, HTTPS gate, validation, no overwrite and cleanup");
     unlink(SOURCE);
     return 0;
 }
