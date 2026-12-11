@@ -26,7 +26,7 @@ $(BUILD_DIR)/%.o: %.c storage.h installer.h | $(BUILD_DIR)
 		-Wall -Wextra -Werror -o "$@" "$<"
 
 $(EBOOT): $(OBJS)
-	$(LD) -m elf_x86_64 --script "$(OO_PS4_TOOLCHAIN)/link.x" \
+	$(LD) -m elf_x86_64 -pie --script "$(OO_PS4_TOOLCHAIN)/link.x" \
 		--eh-frame-hdr -L"$(OO_PS4_TOOLCHAIN)/lib" \
 		-o "$(ELF)" "$(OO_PS4_TOOLCHAIN)/lib/crt1.o" $(OBJS) -lkernel -lc
 	"$(OO_PS4_TOOLCHAIN)/bin/linux/create-fself" \

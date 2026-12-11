@@ -24,7 +24,7 @@ jobs:
       - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y make ca-certificates curl file lld imagemagick
+          sudo apt-get install -y make ca-certificates curl file lld binutils imagemagick
           command -v ld.lld
           ld.lld --version
 
@@ -54,7 +54,6 @@ jobs:
           cmake --build "$RUNNER_TEMP/ps4-storage-tests" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/ps4-storage-tests" --output-on-failure
 
-      # The test CMake definition must quote the temporary root as a C string.
       - name: Test PS4 installer core on host
         run: |
           cmake -S platform/ps4/installer-tests -B "$RUNNER_TEMP/ps4-installer-tests"
@@ -95,12 +94,18 @@ jobs:
             CC=clang LD=ld.lld \
             OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN"
 
-      - name: Verify outputs
+      - name: Verify outputs and require a position-independent ELF
         run: |
-          test -s platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
-          test -s platform/ps4/bootstrap/eboot.bin
-          file platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
-          file platform/ps4/bootstrap/eboot.bin
+          set -euo pipefail
+          elf=platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
+          eboot=platform/ps4/bootstrap/eboot.bin
+          test -s "$elf"
+          test -s "$eboot"
+          file "$elf"
+          file "$eboot"
+          readelf -h "$elf" | tee "$RUNNER_TEMP/elf-header.txt"
+          grep -Eq 'Type:[[:space:]]+DYN' "$RUNNER_TEMP/elf-header.txt"
+          readelf -l "$elf"
 
       - name: Build and validate bootstrap fake PKG
         env:
