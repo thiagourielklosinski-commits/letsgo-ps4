@@ -44,7 +44,13 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
 cp "$BOOTSTRAP_DIR/eboot.bin" "$STAGE/eboot.bin"
-python3 "$HERE/make_placeholder_icon.py" "$STAGE/sce_sys/icon0.png"
+ICON_SOURCE="$STAGE/sce_sys/lets_go_pikachu_icon.jpg"
+curl --fail --location --retry 3 \
+  "https://archives.bulbagarden.net/media/upload/c/c2/Let%27s_Go_Pikachu_Icon.jpg" \
+  --output "$ICON_SOURCE"
+convert "$ICON_SOURCE" -resize 512x512^ -gravity center -extent 512x512 \
+  -strip -define png:color-type=2 "$STAGE/sce_sys/icon0.png"
+rm -f "$ICON_SOURCE"
 
 SFO="$STAGE/sce_sys/param.sfo"
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
