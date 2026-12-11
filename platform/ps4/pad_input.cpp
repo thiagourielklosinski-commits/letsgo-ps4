@@ -1,3 +1,5 @@
+#include <time.h>
+
 #include "pad_input.h"
 
 #include <algorithm>
