@@ -160,7 +160,7 @@ uint32_t mem_map_alias(uint64_t dst, uint64_t src, uint64_t size) {
     const uint64_t start = page_down(src);
     const uint64_t end = page_up(src + size);
     if (mprotect(reinterpret_cast<void*>(start), static_cast<size_t>(end - start), PROT_NONE) != 0) {
-        decommit(dst, page_up(dst + size) - page_down(dst));
+        decommit(page_down(dst), page_up(dst + size) - page_down(dst));
         return 0xD401;
     }
     const MemInfo info = mem_query(dst);
