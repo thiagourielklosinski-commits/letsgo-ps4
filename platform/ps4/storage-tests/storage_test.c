@@ -31,6 +31,16 @@ static int file_contains(const char *path, const char *needle) {
     return strstr(buffer, needle) != NULL;
 }
 
+static int write_fixture(const char *path, const char *contents) {
+    FILE *file = fopen(path, "w");
+    if (!file) return -1;
+    if (fputs(contents, file) < 0) {
+        fclose(file);
+        return -1;
+    }
+    return fclose(file);
+}
+
 int main(void) {
     if (ps4_storage_init() != 0) {
         fputs("storage init failed on first launch\n", stderr);
@@ -48,6 +58,43 @@ int main(void) {
         fputs("default settings were not created\n", stderr);
         ps4_storage_shutdown();
         return 3;
+    }
+
+    if (ps4_storage_game_ready() != 0) {
+        fputs("empty game directory should report missing inputs\n", stderr);
+        ps4_storage_shutdown();
+        return 8;
+    }
+    if (write_fixture(GAME_DIR "/base.nsp", "base-fixture") != 0 ||
+        write_fixture(GAME_DIR "/update.nsp", "update-fixture") != 0) {
+        fputs("could not create partial game fixtures\n", stderr);
+        ps4_storage_shutdown();
+        return 9;
+    }
+    if (ps4_storage_game_ready() != 0) {
+        fputs("partial inputs must not be reported as ready\n", stderr);
+        ps4_storage_shutdown();
+        return 10;
+    }
+    if (write_fixture(GAME_DIR "/prod.keys", "test-key-fixture") != 0) {
+        fputs("could not create key fixture\n", stderr);
+        ps4_storage_shutdown();
+        return 11;
+    }
+    if (ps4_storage_game_ready() != 1) {
+        fputs("all three non-empty inputs should report ready\n", stderr);
+        ps4_storage_shutdown();
+        return 12;
+    }
+    if (write_fixture(GAME_DIR "/prod.keys", "") != 0 ||
+        ps4_storage_game_ready() != 0) {
+        fputs("empty required input must not report ready\n", stderr);
+        ps4_storage_shutdown();
+        return 13;
+    }
+    if (write_fixture(GAME_DIR "/prod.keys", "test-key-fixture") != 0) {
+        ps4_storage_shutdown();
+        return 14;
     }
 
     ps4_storage_log("storage-test-first-start");
@@ -82,6 +129,6 @@ int main(void) {
         return 7;
     }
 
-    puts("PS4 storage tests passed: directories, defaults, preservation, append log");
+    puts("PS4 storage tests passed: directories, defaults, preservation, append log and game-input detection");
     return 0;
 }
