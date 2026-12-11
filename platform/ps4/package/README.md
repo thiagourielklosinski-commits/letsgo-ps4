@@ -10,7 +10,7 @@ Both package scripts require the three standard OpenOrbis support modules:
 source tree (`src/modules/{libc,libSceFios2,right}`) with the same SDK, then
 set `PS4_SUPPORT_MODULES_DIR` to a directory containing that layout. The CI
 workflow builds these modules from source at the pinned v0.5.4 tag. The
-binaries are generated during packaging and are not committed to this repo.
+binaries are generated during packaging and are not committed to this repo. The CI artifact also includes the matching source archive and GPL-3.0 license.
 
 ## Production package
 
