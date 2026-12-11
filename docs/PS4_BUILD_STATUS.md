@@ -17,6 +17,8 @@ Last updated: 2026-12-11
 - Production package script requires `platform/ps4/runtime/build/eboot.bin`.
 - Bootstrap packaging has a separate smoke-test script so CI cannot silently package the bootstrap as the game.
 
+- DualShock 4 adapter now maps Share to Minus and clears held input on disconnect/read errors.
+- CI now cross-compiles the DS4 adapter, runtime bridge and graphics boundary with OpenOrbis. This does not yet link them into the game executable or validate behavior on hardware.
 ## Remaining gates for a playable port
 
 1. Refactor upstream Windows-only entry points and OS services into platform-neutral runtime hooks; compile the actual runtime with OpenOrbis.
