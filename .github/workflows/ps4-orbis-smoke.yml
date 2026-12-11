@@ -76,11 +76,11 @@ jobs:
             -isysroot "$OO_PS4_TOOLCHAIN" -isystem "$OO_PS4_TOOLCHAIN/include"
             -isystem "$OO_PS4_TOOLCHAIN/include/c++/v1" -std=c++20 -Wall -Wextra
             -Iruntime/include -Iruntime/src -Iplatform/ps4)
-          "$CXX" "${COMMON[@]}" -c platform/ps4/pad_input.cpp \\
+          "$CXX" "${COMMON[@]}" -c platform/ps4/pad_input.cpp \
             -o "$RUNNER_TEMP/ps4-platform-objects/pad_input.o"
-          "$CXX" "${COMMON[@]}" -c platform/ps4/runtime/runtime_bridge.cpp \\
+          "$CXX" "${COMMON[@]}" -c platform/ps4/runtime/runtime_bridge.cpp \
             -o "$RUNNER_TEMP/ps4-platform-objects/runtime_bridge.o"
-          "$CXX" "${COMMON[@]}" -c platform/ps4/graphics/graphics_backend.cpp \\
+          "$CXX" "${COMMON[@]}" -c platform/ps4/graphics/graphics_backend.cpp \
             -o "$RUNNER_TEMP/ps4-platform-objects/graphics_backend.o"
 
       - name: Install .NET Core runtime for LibOrbisPkg
