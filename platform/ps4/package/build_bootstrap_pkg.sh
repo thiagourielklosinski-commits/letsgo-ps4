@@ -97,7 +97,7 @@ for required in \
   sce_module/libc.prx \
   sce_module/libSceFios2.prx \
   sce_sys/about/right.sprx; do
-  [[ -s "$VERIFY_DIR/inner/$required" ]] || {
+  [[ -s "$VERIFY_DIR/inner/uroot/$required" ]] || {
     echo "ERROR: package inner PFS is missing $required" >&2
     exit 1
   }
