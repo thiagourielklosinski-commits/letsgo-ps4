@@ -27,6 +27,7 @@ constexpr unsigned kAlignment = 0x200000;
 
 int g_video = -1;
 int g_active = 0;
+bool g_buffers_registered = false;
 unsigned g_width = kDefaultWidth;
 unsigned g_height = kDefaultHeight;
 size_t g_frame_bytes = 0;
@@ -36,8 +37,8 @@ void *g_video_memory = nullptr;
 uint32_t *g_frames[kBuffers] = {nullptr, nullptr};
 OrbisVideoOutBufferAttribute g_attribute{};
 
-inline uint32_t rgba(uint8_t r, uint8_t g, uint8_t b) {
-    return 0x80000000u | (static_cast<uint32_t>(r) << 16) |
+inline uint32_t rgba(uint8_t r, uint8_t g, uint8_t b, uint8_t alpha = 255) {
+    return (alpha ? 0x80000000u : 0u) | (static_cast<uint32_t>(r) << 16) |
            (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
 }
 
@@ -118,6 +119,7 @@ extern "C" int ps4_graphics_backend_init(const ps4_graphics_config *config) {
     void *buffers[kBuffers] = {g_frames[0], g_frames[1]};
     rc = sceVideoOutRegisterBuffers(g_video, 0, buffers, kBuffers, &g_attribute);
     if (rc < 0) { ps4_graphics_backend_shutdown(); return -5; }
+    g_buffers_registered = true;
 
     sceVideoOutSetFlipRate(g_video, 0);
     g_active = 0;
@@ -176,9 +178,10 @@ extern "C" void ps4_graphics_backend_present(void) {
 
 extern "C" void ps4_graphics_backend_shutdown(void) {
     if (g_video >= 0) {
-        sceVideoOutUnregisterBuffers(g_video, 0);
+        if (g_buffers_registered) sceVideoOutUnregisterBuffers(g_video, 0);
         sceVideoOutClose(g_video);
         g_video = -1;
+        g_buffers_registered = false;
     }
     if (g_video_memory && g_allocation_bytes) {
         sceKernelReleaseDirectMemory(g_direct_offset, g_allocation_bytes);
