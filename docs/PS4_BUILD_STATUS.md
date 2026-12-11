@@ -24,7 +24,7 @@ The current `platform/ps4/bootstrap/main.c` is deliberately a minimal diagnostic
 
 ## Game-data format
 
-The upstream player loader does not consume one generic `game-data.bin`. Its current setup expects three separate user-owned inputs: the base game NSP, the 1.0.2 update NSP, and `prod.keys`; it checks/decrypts them and opens the game from those sources. The storage helper can check whether these three files exist and are non-empty, but that helper is not called by the current bootstrap and does not validate their contents. The existing single-file installer core is only a generic staging prototype and is not compatible with the real game's data-loading path.
+The upstream player loader does not consume one generic `game-data.bin`. Its current setup expects three separate user-owned inputs: the base game NSP, the 1.0.2 update NSP, and `prod.keys`; it checks/decrypts them and opens the game from those sources. The storage helper can check whether these three files exist and are non-empty, but that helper is not called by the current bootstrap and does not validate their contents. The installer core now stages `base.nsp`, `update.nsp` and `prod.keys` as a set with mandatory per-file validator callbacks and no-overwrite destination creation. It still lacks the PS4 file picker, URL-entry UI, production TLS/MediaFire downloader and real trusted NSP/key validators, so it is not yet a usable end-user installer.
 
 ## Remaining gates for a playable port
 
