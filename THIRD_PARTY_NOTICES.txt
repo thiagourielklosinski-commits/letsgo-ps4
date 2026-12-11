@@ -1565,3 +1565,19 @@ DEALINGS IN THE SOFTWARE.
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+================================================================
+OpenOrbis PS4 Toolchain support PRX modules (v0.5.4) - GPL-3.0
+================================================================
+
+The PS4 package build uses the OpenOrbis support modules libc.prx,
+libSceFios2.prx, and right.sprx. CI builds these modules from the
+corresponding source directories in the official OpenOrbis PS4 Toolchain
+v0.5.4 repository:
+
+https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/tree/v0.5.4/src/modules
+
+The source is licensed under GNU GPL version 3. The corresponding source
+and the upstream LICENSE are bundled as
+openorbis-support-source-v0.5.4.tar.gz in the same CI artifact as the
+bootstrap PKG. The source is also available from the upstream URL above.
+
