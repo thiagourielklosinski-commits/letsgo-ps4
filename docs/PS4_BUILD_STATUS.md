@@ -1,53 +1,32 @@
-# PS4 build status
+# PS4 runtime integration status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
-## Verified in CI
+## CI-verified baseline
 
-- Dedicated `Ps4-port` branch; upstream `main` is kept separate.
-- OpenOrbis v0.5.4 archive download and SHA-256 verification pass in GitHub Actions.
-- OpenOrbis CMake toolchain smoke target configures and compiles.
-- Bootstrap C sources compile and link into an ELF; OpenOrbis `create-fself` produces `eboot.bin`.
-- Workflow run #21 (2026-12-10) succeeded, including host storage tests, CMake smoke, ELF/eboot generation, and artifact upload.
+- OpenOrbis v0.5.4 bootstrap compiles to ELF/SELF and EBOOT.
+- Host storage and installer-core tests pass.
+- Bootstrap-only fake PKG is built and validated by LibOrbisPkg in CI.
+- This is a packaging smoke test, not a playable game build or hardware-tested FPKG.
 
-These are CI build checks only. The bootstrap has not been launched on PS4 hardware. The DualShock adapter is not integrated into the game runtime or exercised on a controller.
+## Integration work added
 
-## Implemented scaffolding
+- Runtime lifecycle bridge for platform initialization, frame polling and shutdown.
+- The bridge calls the existing DualShock 4 adapter and persistent storage layer. It is not yet wired into or built as part of the real game runtime.
+- Explicit PS4 graphics backend API boundary. Its current implementation fails closed and reports unavailable; it is not a renderer.
+- Production package script requires `platform/ps4/runtime/build/eboot.bin`.
+- Bootstrap packaging has a separate smoke-test script so CI cannot silently package the bootstrap as the game.
 
-- OpenOrbis toolchain configuration and bootstrap.
-- Persistent storage under `/data/ps4lgp/{game,saves,config,logs}`.
-- Default settings creation without overwriting user settings.
-- Initial DualShock 4-to-runtime input adapter source.
-- Installer core for local-file staging and HTTPS downloader callback, with mandatory validator callback.
-- Host-side storage tests and installer-core tests are included in CI.
+## Remaining gates for a playable port
 
-## Not implemented or not verified yet
+1. Refactor upstream Windows-only entry points and OS services into platform-neutral runtime hooks; compile the actual runtime with OpenOrbis.
+2. Implement PS4 filesystem, virtual memory, threads/synchronization, timing, audio and guest runtime integration.
+3. Implement and validate a GNM/GNMX renderer: GPU memory/resources, command buffers, shaders, render passes, synchronization and display.
+4. Wire the platform lifecycle bridge into the real game main loop and validate DualShock mappings/rumble on hardware.
+5. Complete the interactive manual/HTTPS installer, MediaFire redirect handling, and real dump format + trusted manifest validation.
+6. Produce the runtime EBOOT, then build the production FPKG using `build_pkg.sh`; never fall back to the bootstrap EBOOT.
+7. Test install, launch, saves, controls, rendering, audio and stability on a real PS4.
 
-- Complete PS4 runtime integration or Pokémon game execution.
-- PS4 file-picker UI and URL-entry UI.
-- HTTPS networking/downloader, MediaFire redirect handling, TLS transport and download progress.
-- Real game-dump format/manifest validator and trusted hash policy.
-- Integration of the installer into the bootstrap's interactive application flow.
-- Runtime filesystem, timing, threads, memory, graphics and audio backends.
-- Working in-game DualShock 4 input and rumble.
-- Real PS4 launch test and FPKG packaging.
-- Stable 30 FPS or any other performance target.
+## Game-data policy
 
-## Next gates
-
-1. Pass the new installer-core CI tests and OpenOrbis build.
-2. Validate bootstrap launch on real PS4 hardware.
-3. Implement an actual PS4 file picker and URL-entry screen.
-4. Add an HTTPS transport with TLS, redirect validation, response-type checks, size limits and progress reporting.
-5. Implement a validator for the supported user-supplied game-data format and trusted manifest/hash.
-6. Integrate the installer with the runtime's expected game-data layout.
-7. Integrate and test DualShock input, runtime services, graphics and audio.
-8. Build and test a real FPKG only after the runtime is functional.
-
-The workflow must not claim to produce a Pokémon-ready FPKG until runtime and packaging are real and reproducibly validated. Never include proprietary game data, keys, firmware or SDK files in repository contents or public CI artifacts.
-
-## PKG packaging scaffold
-
-- A repeatable fake-PKG staging script now creates `sce_sys/param.sfo`, a neutral placeholder `icon0.png`, a GP4 manifest, and a PKG from the current bootstrap EBOOT.
-- The CI workflow now attempts to build and validate this bootstrap-only PKG and upload it with the ELF/EBOOT artifacts.
-- This package contains only the bootstrap smoke-test application. It does not contain the Pokémon runtime or game data, and has not been tested on PS4 hardware.
+Only accept user-supplied game data the user is entitled to use. Never commit or package copyrighted game dumps, keys, firmware or proprietary SDK material.
