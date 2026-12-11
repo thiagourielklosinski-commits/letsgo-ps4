@@ -82,6 +82,16 @@ jobs:
             -o "$RUNNER_TEMP/ps4-platform-objects/runtime_bridge.o"
           "$CXX" "${COMMON[@]}" -c platform/ps4/graphics/graphics_backend.cpp \
             -o "$RUNNER_TEMP/ps4-platform-objects/graphics_backend.o"
+          "$CXX" "${COMMON[@]}" -c platform/ps4/runtime/log_orbis.cpp \
+            -o "$RUNNER_TEMP/ps4-platform-objects/log_orbis.o"
+          "$CXX" "${COMMON[@]}" -c platform/ps4/runtime/memory_orbis.cpp \
+            -o "$RUNNER_TEMP/ps4-platform-objects/memory_orbis.o"
+          clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot "$OO_PS4_TOOLCHAIN" -isystem "$OO_PS4_TOOLCHAIN/include" \
+            -Wall -Wextra -c platform/ps4/bootstrap/storage.c \
+            -o "$RUNNER_TEMP/ps4-platform-objects/storage.o"
+          "$CXX" -r "$RUNNER_TEMP/ps4-platform-objects/"*.o \
+            -o "$RUNNER_TEMP/ps4-platform-objects/orbis-platform-slice.o"
 
       - name: Install .NET Core runtime for LibOrbisPkg
         uses: actions/setup-dotnet@v4
