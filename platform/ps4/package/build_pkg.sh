@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Smoke-test PKG only: contains the OpenOrbis bootstrap, not the Pokémon runtime.
+# Production game PKG. Requires a separately built real PS4 runtime EBOOT.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PS4_DIR="$(cd "$HERE/.." && pwd)"
 REPO_ROOT="$(cd "$PS4_DIR/../.." && pwd)"
-BOOTSTRAP_DIR="$PS4_DIR/bootstrap"
+RUNTIME_EBOOT="$PS4_DIR/runtime/build/eboot.bin"
 SDK="${OO_PS4_TOOLCHAIN:-}"
 TITLE="${PKG_TITLE:-Lets Go PS4 Bootstrap}"
 TITLE_ID="${PKG_TITLE_ID:-LGPX00001}"
@@ -39,11 +39,11 @@ PKG_TOOL="$TOOLS_DIR/PkgTool.Core"
 CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -x "$PKG_TOOL" ]] || { echo "ERROR: PkgTool.Core missing: $PKG_TOOL" >&2; exit 2; }
 [[ -x "$CREATE_GP4" ]] || { echo "ERROR: create-gp4 missing: $CREATE_GP4" >&2; exit 2; }
-[[ -s "$BOOTSTRAP_DIR/eboot.bin" ]] || { echo "ERROR: build bootstrap first" >&2; exit 2; }
+[[ -s "$RUNTIME_EBOOT" ]] || { echo "ERROR: real runtime EBOOT missing: $RUNTIME_EBOOT (refusing to package bootstrap)" >&2; exit 2; }
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
-cp "$BOOTSTRAP_DIR/eboot.bin" "$STAGE/eboot.bin"
+cp "$RUNTIME_EBOOT" "$STAGE/eboot.bin"
 python3 "$HERE/make_placeholder_icon.py" "$STAGE/sce_sys/icon0.png"
 
 SFO="$STAGE/sce_sys/param.sfo"
