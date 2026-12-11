@@ -1,5 +1,5 @@
 name: PS4 OpenOrbis smoke build
-# Re-run packaging after switching the app icon to a repository-local image.
+# CI validates the OpenOrbis bootstrap and package structure; it does not test PS4 hardware.
 
 on:
   workflow_dispatch:
