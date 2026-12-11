@@ -450,7 +450,9 @@ static uint64_t get_info(uint32_t type, uint32_t handle, uint64_t sub, uint32_t*
     case 10: return 0;                                        // idle tick count
     case 11: {                                                // random entropy
         // Per-process xorshift fallback for Horizon's non-cryptographic entropy query.
-        static std::atomic<uint64_t> state{0x9E3779B97F4A7C15ull};
+        const uint64_t seed = ticks() ^ static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&g_sync)) ^
+                              0x9E3779B97F4A7C15ull;
+        static std::atomic<uint64_t> state{seed ? seed : 0x9E3779B97F4A7C15ull};
         uint64_t x = state.load(std::memory_order_relaxed);
         for (;;) {
             uint64_t next = x;
