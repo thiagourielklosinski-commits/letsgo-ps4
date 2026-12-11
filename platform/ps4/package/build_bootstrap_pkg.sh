@@ -13,13 +13,14 @@ VERSION="${PKG_VERSION:-01.00}"
 CONTENT_LABEL="${PKG_CONTENT_LABEL:-LGPBOOTSTRAP0000}"
 OUT_DIR="${PKG_OUT_DIR:-$REPO_ROOT/out/pkg}"
 STAGE="$REPO_ROOT/out/pkg-stage"
+ICON_FILE="${PS4_ICON_FILE:-$PS4_DIR/assets/icon0.png}"
 
 if [[ -z "$SDK" || ! -d "$SDK" ]]; then
   echo "ERROR: set OO_PS4_TOOLCHAIN to the extracted OpenOrbis SDK root" >&2
   exit 2
 fi
 [[ "$TITLE_ID" =~ ^[A-Z]{4}[0-9]{5}$ ]] || { echo "Invalid TITLE_ID" >&2; exit 2; }
-[[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || { echo "Invalid VERSION" >&2; exit 2; }
+[[ "$VERSION" =~ ^[0-9]{2}\\.[0-9]{2}$ ]] || { echo "Invalid VERSION" >&2; exit 2; }
 CONTENT_LABEL="${CONTENT_LABEL^^}"
 CONTENT_LABEL="$(printf "%s" "$CONTENT_LABEL" | tr -cd "A-Z0-9")"
 [[ ${#CONTENT_LABEL} -le 16 && ${#CONTENT_LABEL} -gt 0 ]] || { echo "Invalid CONTENT_LABEL" >&2; exit 2; }
@@ -40,17 +41,17 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -x "$PKG_TOOL" ]] || { echo "ERROR: PkgTool.Core missing: $PKG_TOOL" >&2; exit 2; }
 [[ -x "$CREATE_GP4" ]] || { echo "ERROR: create-gp4 missing: $CREATE_GP4" >&2; exit 2; }
 [[ -s "$BOOTSTRAP_DIR/eboot.bin" ]] || { echo "ERROR: build bootstrap first" >&2; exit 2; }
+[[ -s "$ICON_FILE" ]] || {
+  echo "ERROR: icon not found: $ICON_FILE" >&2
+  echo "Place the Switch icon at platform/ps4/assets/icon0.png (512x512 PNG)." >&2
+  echo "Alternatively set PS4_ICON_FILE to the local PNG path." >&2
+  exit 2
+}
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
 cp "$BOOTSTRAP_DIR/eboot.bin" "$STAGE/eboot.bin"
-ICON_SOURCE="$STAGE/sce_sys/lets_go_pikachu_icon.jpg"
-curl --fail --location --retry 3 -A "Mozilla/5.0 LetsGo-PS4-build" \
-  "https://archives.bulbagarden.net/media/upload/c/c2/Let%27s_Go_Pikachu_Icon.jpg" \
-  --output "$ICON_SOURCE"
-convert "$ICON_SOURCE" -resize 512x512^ -gravity center -extent 512x512 \
-  -strip -define png:color-type=2 "$STAGE/sce_sys/icon0.png"
-rm -f "$ICON_SOURCE"
+cp "$ICON_FILE" "$STAGE/sce_sys/icon0.png"
 
 SFO="$STAGE/sce_sys/param.sfo"
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
