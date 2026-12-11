@@ -4,6 +4,14 @@
 
 CI uses `build_bootstrap_pkg.sh` to package the OpenOrbis bootstrap for pipeline tests. It is not the game.
 
+Both package scripts require the three standard OpenOrbis support modules:
+`sce_module/libc.prx`, `sce_module/libSceFios2.prx`, and
+`sce_sys/about/right.sprx`. Build them from the official OpenOrbis v0.5.4
+source tree (`src/modules/{libc,libSceFios2,right}`) with the same SDK, then
+set `PS4_SUPPORT_MODULES_DIR` to a directory containing that layout. The CI
+workflow builds these modules from source at the pinned v0.5.4 tag. The
+binaries are generated during packaging and are not committed to this repo.
+
 ## Production package
 
 `build_pkg.sh` is reserved for the real game runtime. It requires `platform/ps4/runtime/build/eboot.bin`. If that runtime EBOOT does not exist, the script exits instead of silently packaging the bootstrap.
