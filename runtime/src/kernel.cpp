@@ -13,6 +13,9 @@
 #include <time.h>
 #include <cstdlib>
 
+// OpenOrbis sysroot headers omit this declaration on some SDK revisions.
+extern "C" int nanosleep(const struct timespec*, struct timespec*);
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -20,7 +23,6 @@
 #include <condition_variable>
 #include <map>
 #include <mutex>
-#include <random>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -447,8 +449,17 @@ static uint64_t get_info(uint32_t type, uint32_t handle, uint64_t sub, uint32_t*
     case 9: return 0;                                         // resource limit handle
     case 10: return 0;                                        // idle tick count
     case 11: {                                                // random entropy
-        static std::mt19937_64 rng{std::random_device{}()};
-        return rng();
+        // Per-process xorshift fallback for Horizon's non-cryptographic entropy query.
+        static std::atomic<uint64_t> state{0x9E3779B97F4A7C15ull};
+        uint64_t x = state.load(std::memory_order_relaxed);
+        for (;;) {
+            uint64_t next = x;
+            next ^= next >> 12;
+            next ^= next << 25;
+            next ^= next >> 27;
+            if (state.compare_exchange_weak(x, next, std::memory_order_relaxed))
+                return next * 0x2545F4914F6CDD1Dull;
+        }
     }
     case 12: return kAslrBase;
     case 13: return kAslrSize;
