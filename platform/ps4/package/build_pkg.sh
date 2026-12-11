@@ -13,6 +13,10 @@ VERSION="${PKG_VERSION:-01.00}"
 CONTENT_LABEL="${PKG_CONTENT_LABEL:-LGPPS4GAME00000}"
 OUT_DIR="${PKG_OUT_DIR:-$REPO_ROOT/out/pkg}"
 ICON_FILE="${PS4_ICON_FILE:-$REPO_ROOT/icon0.jpg}"
+SUPPORT_DIR="${PS4_SUPPORT_MODULES_DIR:-}"
+[[ -s "$SUPPORT_DIR/sce_module/libc.prx" ]] || { echo "ERROR: OpenOrbis support module missing: sce_module/libc.prx (set PS4_SUPPORT_MODULES_DIR)" >&2; exit 2; }
+[[ -s "$SUPPORT_DIR/sce_module/libSceFios2.prx" ]] || { echo "ERROR: OpenOrbis support module missing: sce_module/libSceFios2.prx" >&2; exit 2; }
+[[ -s "$SUPPORT_DIR/sce_sys/about/right.sprx" ]] || { echo "ERROR: OpenOrbis support module missing: sce_sys/about/right.sprx" >&2; exit 2; }
 STAGE="$REPO_ROOT/out/pkg-stage"
 
 if [[ -z "$SDK" || ! -d "$SDK" ]]; then
@@ -44,8 +48,11 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -s "$ICON_FILE" ]] || { echo "ERROR: custom icon not found: $ICON_FILE" >&2; echo "Place your own icon0.jpg in the repository root or set PS4_ICON_FILE." >&2; exit 2; }
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
+mkdir -p "$STAGE/sce_sys/about" "$STAGE/sce_module" "$OUT_DIR"
 cp "$RUNTIME_EBOOT" "$STAGE/eboot.bin"
+cp "$SUPPORT_DIR/sce_module/libc.prx" "$STAGE/sce_module/libc.prx"
+cp "$SUPPORT_DIR/sce_module/libSceFios2.prx" "$STAGE/sce_module/libSceFios2.prx"
+cp "$SUPPORT_DIR/sce_sys/about/right.sprx" "$STAGE/sce_sys/about/right.sprx"
 convert "$ICON_FILE" -resize 512x512^ -gravity center -extent 512x512 -strip -define png:color-type=2 "$STAGE/sce_sys/icon0.png"
 
 SFO="$STAGE/sce_sys/param.sfo"
@@ -67,7 +74,7 @@ set_entry DOWNLOAD_DATA_SIZE Integer 4 0
 
 (
   cd "$STAGE"
-  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+  "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx sce_sys/about/right.sprx"
   "$PKG_TOOL" pkg_build pkg.gp4 "$OUT_DIR"
 )
 PKG_PATH="$OUT_DIR/$CONTENT_ID.pkg"
