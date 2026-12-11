@@ -1,3 +1,7 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 /* Orbis/POSIX implementation of the runtime logger. */
 #include <cstdio>
 #include <cstdlib>
