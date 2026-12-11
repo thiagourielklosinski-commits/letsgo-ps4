@@ -177,9 +177,18 @@ extern "C" void ps4_graphics_backend_draw_missing_game(void) {
 extern "C" void ps4_graphics_backend_present(void) {
     if (g_video < 0) return;
     static int64_t frame_id = 1;
-    sceVideoOutSubmitFlip(g_video, g_active, ORBIS_VIDEO_OUT_FLIP_VSYNC, frame_id);
+    const int displayed = g_active;
+    sceVideoOutSubmitFlip(g_video, displayed, ORBIS_VIDEO_OUT_FLIP_VSYNC, frame_id);
     wait_flip(frame_id++);
     g_active = (g_active + 1) % static_cast<int>(kBuffers);
+
+    /*
+     * Keep both scanout buffers coherent. Without this copy, only the first
+     * frame is initialized and the next flip can display uninitialized memory
+     * whenever the caller does not redraw the full framebuffer.
+     */
+    if (g_frames[displayed] && g_frames[g_active] && g_frame_bytes)
+        memcpy(g_frames[g_active], g_frames[displayed], g_frame_bytes);
 }
 
 extern "C" void ps4_graphics_backend_shutdown(void) {
