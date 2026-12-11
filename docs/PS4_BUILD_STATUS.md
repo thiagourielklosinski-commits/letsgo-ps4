@@ -19,6 +19,10 @@ Last updated: 2026-12-11
 
 - DualShock 4 adapter now maps Share to Minus and clears held input on disconnect/read errors.
 - CI now cross-compiles the DS4 adapter, runtime bridge and graphics boundary with OpenOrbis. This does not yet link them into the game executable or validate behavior on hardware.
+## Important discovery: game-data format
+
+The upstream player loader does not consume one generic `game-data.bin`. Its current setup expects three separate user-owned inputs: the base game NSP, the 1.0.2 update NSP, and `prod.keys`; it checks/decrypts them and opens the game from those sources. Therefore the existing single-file PS4 installer core is only a generic staging prototype and is not yet compatible with the real game's data-loading path. The PS4 port must implement a three-input import/validation flow and adapt the loader/storage paths; do not treat the current installer test fixture as a valid game dump.
+
 ## Remaining gates for a playable port
 
 1. Refactor upstream Windows-only entry points and OS services into platform-neutral runtime hooks; compile the actual runtime with OpenOrbis.
