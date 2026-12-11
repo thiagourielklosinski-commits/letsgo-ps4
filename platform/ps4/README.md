@@ -13,6 +13,8 @@ CI verifies the OpenOrbis toolchain smoke build, bootstrap ELF/EBOOT generation,
 - `package/build_pkg.sh`: production packaging now requires `runtime/build/eboot.bin` and refuses to fall back to the bootstrap.
 - `package/build_bootstrap_pkg.sh`: separate bootstrap-only packaging smoke test used by CI.
 
+The DualShock 4 adapter maps the Share button to Switch Minus and clears stale input on pad disconnect/read failure. CI now cross-compiles the adapter, lifecycle bridge and graphics boundary with OpenOrbis; this checks their headers/API syntax, not runtime integration or hardware behavior.
+
 ## Installer status
 
 The installer core supports local-file staging and callback-driven HTTPS downloads, requires a validator callback, limits input size and refuses overwrite. A PS4 file picker, URL-entry UI, TLS downloader/MediaFire redirect logic and real trusted dump validator remain unimplemented.
