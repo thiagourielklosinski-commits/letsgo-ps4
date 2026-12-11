@@ -6,29 +6,32 @@ Last updated: 2026-12-11
 
 - OpenOrbis v0.5.4 bootstrap compiles to ELF/SELF and EBOOT.
 - Host storage and installer-core tests pass.
+- The graphics backend, runtime bridge and DualShock 4 adapter are cross-compiled to object files.
 - Bootstrap-only fake PKG is built and validated by LibOrbisPkg in CI.
-- This is a packaging smoke test, not a playable game build or hardware-tested FPKG.
+- These are compile/package checks, not a playable game build or hardware-tested FPKG.
+
+## Current bootstrap state
+
+The current `platform/ps4/bootstrap/main.c` is deliberately a minimal diagnostic: it prints a message and returns. It does not initialize storage, graphics or controller input, check game files, show a loading screen, or start the Pokémon runtime. This was kept minimal while isolating the earlier startup crash; do not describe the current PKG as having a working UI or game-data startup check.
 
 ## Integration work added
 
-- Runtime lifecycle bridge for platform initialization, frame polling and shutdown.
-- The bridge calls the existing DualShock 4 adapter and persistent storage layer. It is not yet wired into or built as part of the real game runtime.
-- Explicit PS4 graphics backend API boundary. Its current implementation fails closed and reports unavailable; it is not a renderer.
+- Runtime lifecycle bridge for platform initialization, frame polling and shutdown. It calls the persistent storage layer and DualShock 4 adapter, but is not linked into the bootstrap or actual game runtime.
+- Native PS4 CPU-framebuffer startup-display implementation in `graphics/graphics_backend.cpp`, using OpenOrbis `SceVideoOut` and kernel direct memory. It has basic loading-bar and missing-game panel drawing primitives. CI only cross-compiles it; it is not linked into the bootstrap or tested on PS4 hardware. It is not the game's GNM/GNMX renderer.
+- DualShock 4 adapter maps the DS4 touchpad click to Minus and clears held input on disconnect/read errors. CI cross-compiles it, but it is not yet connected to a running game loop.
 - Production package script requires `platform/ps4/runtime/build/eboot.bin`.
 - Bootstrap packaging has a separate smoke-test script so CI cannot silently package the bootstrap as the game.
 
-- DualShock 4 adapter now maps the DS4 touchpad click to Minus and clears held input on disconnect/read errors.
-- CI now cross-compiles the DS4 adapter, runtime bridge and graphics boundary with OpenOrbis. This does not yet link them into the game executable or validate behavior on hardware.
-## Important discovery: game-data format
+## Game-data format
 
-The upstream player loader does not consume one generic `game-data.bin`. Its current setup expects three separate user-owned inputs: the base game NSP, the 1.0.2 update NSP, and `prod.keys`; it checks/decrypts them and opens the game from those sources. Therefore the existing single-file PS4 installer core is only a generic staging prototype and is not yet compatible with the real game's data-loading path. The PS4 port must implement a three-input import/validation flow and adapt the loader/storage paths; do not treat the current installer test fixture as a valid game dump.
+The upstream player loader does not consume one generic `game-data.bin`. Its current setup expects three separate user-owned inputs: the base game NSP, the 1.0.2 update NSP, and `prod.keys`; it checks/decrypts them and opens the game from those sources. The storage helper can check whether these three files exist and are non-empty, but that helper is not called by the current bootstrap and does not validate their contents. The existing single-file installer core is only a generic staging prototype and is not compatible with the real game's data-loading path.
 
 ## Remaining gates for a playable port
 
 1. Refactor upstream Windows-only entry points and OS services into platform-neutral runtime hooks; compile the actual runtime with OpenOrbis.
 2. Implement PS4 filesystem, virtual memory, threads/synchronization, timing, audio and guest runtime integration.
 3. Implement and validate a GNM/GNMX renderer: GPU memory/resources, command buffers, shaders, render passes, synchronization and display.
-4. Wire the platform lifecycle bridge into the real game main loop and validate DualShock mappings/rumble on hardware.
+4. Safely integrate and hardware-test the platform lifecycle bridge, storage, startup display and DualShock mappings/rumble.
 5. Complete the interactive manual/HTTPS installer, MediaFire redirect handling, and real dump format + trusted manifest validation.
 6. Produce the runtime EBOOT, then build the production FPKG using `build_pkg.sh`; never fall back to the bootstrap EBOOT.
 7. Test install, launch, saves, controls, rendering, audio and stability on a real PS4.
