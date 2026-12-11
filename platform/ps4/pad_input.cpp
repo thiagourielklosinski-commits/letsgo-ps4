@@ -50,7 +50,11 @@ void poll() {
     if (!g_pad_initialized || g_pad_handle < 0) return;
 
     OrbisPadData data{};
-    if (scePadRead(g_pad_handle, &data, 1) != 0 || !data.connected) return;
+    if (scePadRead(g_pad_handle, &data, 1) != 0 || !data.connected) {
+        /* Never leave a held button stuck after a disconnect/read error. */
+        rt::hid::set_host_input(rt::hid::InputState{});
+        return;
+    }
 
     rt::hid::InputState state{};
     const uint32_t b = data.buttons;
@@ -68,6 +72,7 @@ void poll() {
     if (data.analogButtons.l2 > 127)  state.buttons |= bit(ZL);
     if (data.analogButtons.r2 > 127)  state.buttons |= bit(ZR);
     if (b & ORBIS_PAD_BUTTON_OPTIONS) state.buttons |= bit(PLUS);
+    if (b & ORBIS_PAD_BUTTON_SHARE)   state.buttons |= bit(MINUS);
 
     if (b & ORBIS_PAD_BUTTON_LEFT)  state.buttons |= bit(LEFT);
     if (b & ORBIS_PAD_BUTTON_UP)    state.buttons |= bit(UP);
