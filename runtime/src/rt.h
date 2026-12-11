@@ -103,7 +103,9 @@ struct KThread;
 Ctx* current_ctx();
 KThread* current_thread();
 uint32_t create_main_thread(uint64_t stack_top);
-void* start_guest_main(uint64_t entry, const std::vector<uint64_t>& args);   // its host thread HANDLE
+void* start_guest_main(uint64_t entry, const std::vector<uint64_t>& args);   // opaque KThread handle
+bool guest_thread_finished(void* guest_thread);
+void wait_guest_thread(void* guest_thread);
 void svc_dispatch(Ctx* c, uint32_t imm);
 void dump_threads();                                  // log every guest thread's wait and call chain
 uint64_t ticks();                                     // 19.2 MHz

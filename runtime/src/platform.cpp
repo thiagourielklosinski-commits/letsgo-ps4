@@ -478,7 +478,7 @@ void platform_rumble(float low, float high) {
 
 [[noreturn]] void platform_run(void* guest_thread) {
     if (g_headless) {
-        WaitForSingleObject((HANDLE)guest_thread, INFINITE);
+        wait_guest_thread(guest_thread);
         log("main guest thread finished");
         ExitProcess(0);
     }
@@ -501,7 +501,7 @@ void platform_rumble(float low, float high) {
         }
         update_input();
         apply_rumble();
-        if (WaitForSingleObject((HANDLE)guest_thread, 0) == WAIT_OBJECT_0) {
+        if (guest_thread_finished(guest_thread)) {
             log("main guest thread finished");
             for (SDL_Gamepad* p : g_pads) SDL_RumbleGamepad(p, 0, 0, 0);
             TerminateProcess(GetCurrentProcess(), 0);   // as above: other threads may still be in SDL

@@ -93,6 +93,16 @@ jobs:
           "$CXX" -r "$RUNNER_TEMP/ps4-platform-objects/"*.o \
             -o "$RUNNER_TEMP/ps4-platform-objects/orbis-platform-slice.o"
 
+      - name: Cross-compile POSIX kernel and thread boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot "$OO_PS4_TOOLCHAIN" -isystem "$OO_PS4_TOOLCHAIN/include" \
+            -isystem "$OO_PS4_TOOLCHAIN/include/c++/v1" -std=c++20 -Wall -Wextra \
+            -Iruntime/include -Iruntime/src -Iplatform/ps4 \
+            -c runtime/src/kernel.cpp -o "$RUNNER_TEMP/ps4-platform-objects/kernel.o"
+
       - name: Install .NET Core runtime for LibOrbisPkg
         uses: actions/setup-dotnet@v4
         with:

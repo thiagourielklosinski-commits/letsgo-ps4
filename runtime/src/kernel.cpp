@@ -1,7 +1,10 @@
 // Horizon kernel subset: handles, threads, mutex/condvar arbitration, address
 // arbiter, events, waits, memory and info SVCs. Semantics follow the
 // documented kernel behaviour (switchbrew, Atmosphere's mesosphere).
-#include <windows.h>
+#include <pthread.h>
+#include <sched.h>
+#include <time.h>
+#include <cstdlib>
 
 #include <algorithm>
 #include <atomic>
@@ -40,7 +43,8 @@ struct KThread : KObject {
     uint64_t id = 0, entry = 0, arg = 0, stack_top = 0, tlr = 0;
     int prio = 44, core = 0;
     Ctx* ctx = nullptr;
-    HANDLE host = nullptr;
+    pthread_t host{};
+    bool host_valid = false;
     bool started = false, exited = false, cancel = false;
     std::condition_variable cv;
     bool woken = false;
@@ -67,10 +71,10 @@ static thread_local KThread* t_cur;
 static KThread* g_main_thread;
 
 uint64_t ticks() {
-    static LARGE_INTEGER freq = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
-    LARGE_INTEGER t;
-    QueryPerformanceCounter(&t);
-    return (uint64_t)(((unsigned __int128)t.QuadPart * 19200000u) / (uint64_t)freq.QuadPart);
+    timespec ts{};
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
+    const uint64_t ns = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    return (uint64_t)(((unsigned __int128)ns * 19200000u) / 1000000000ull);
 }
 
 Ctx* current_ctx() { return t_cur ? t_cur->ctx : nullptr; }
@@ -324,7 +328,9 @@ static uint32_t wait_sync(const uint32_t* handles, int32_t n, int64_t timeout, u
 
 // ---- threads ---------------------------------------------------------------------------
 static Ctx* new_ctx() {
-    Ctx* c = (Ctx*)_aligned_malloc(sizeof(Ctx), 64);
+    void* storage = nullptr;
+    if (posix_memalign(&storage, 64, sizeof(Ctx)) != 0) fatal("could not allocate aligned guest context");
+    Ctx* c = (Ctx*)storage;
     memset(c, 0, sizeof *c);
     c->ex_addr = ~0ull;
     return c;
@@ -336,13 +342,24 @@ static void mark_exited(KThread* t) {
     g_sync.notify_all();
 }
 
-static DWORD WINAPI thread_main(void* p) {
+static void* thread_main(void* p) {
     KThread* t = (KThread*)p;
     t_cur = t;
     rc_lookup(t->entry)(t->ctx);
     RT_TRACE("thread %llu returned from its entry", (unsigned long long)t->id);
     mark_exited(t);
-    return 0;
+    return nullptr;
+}
+
+static void launch_host_thread(KThread* t) {
+    pthread_attr_t attr;
+    int err = pthread_attr_init(&attr);
+    if (err != 0) fatal("pthread_attr_init failed (%d)", err);
+    err = pthread_attr_setstacksize(&attr, 64u << 20);
+    if (err == 0) err = pthread_create(&t->host, &attr, thread_main, t);
+    pthread_attr_destroy(&attr);
+    if (err != 0) fatal("pthread thread creation failed (%d)", err);
+    t->host_valid = true;
 }
 
 static uint32_t create_thread(uint64_t entry, uint64_t arg, uint64_t stack_top, int prio, int core, uint32_t* out) {
@@ -371,9 +388,7 @@ static uint32_t start_thread(uint32_t h) {
     t->ctx->sp = t->stack_top;
     t->ctx->tpidrro_el0 = t->tlr;
     t->ctx->host = t;
-    DWORD tid;
-    t->host = CreateThread(nullptr, 64u << 20, thread_main, t, STACK_SIZE_PARAM_IS_A_RESERVATION, &tid);
-    if (!t->host) fatal("CreateThread failed (%lu)", GetLastError());
+    launch_host_thread(t);
     RT_TRACE("thread %llu started: entry %s arg 0x%llx", (unsigned long long)t->id, describe(t->entry).c_str(),
              (unsigned long long)t->arg);
     return RC_OK;
@@ -400,10 +415,8 @@ void* start_guest_main(uint64_t entry, const std::vector<uint64_t>& args) {
         t->ctx->tpidrro_el0 = t->tlr;
         t->ctx->host = t;
     }
-    DWORD tid;
-    t->host = CreateThread(nullptr, 64u << 20, thread_main, t, STACK_SIZE_PARAM_IS_A_RESERVATION, &tid);
-    if (!t->host) fatal("CreateThread failed (%lu)", GetLastError());
-    return t->host;
+    launch_host_thread(t);
+    return t;
 }
 
 // ---- SVC dispatch ------------------------------------------------------------------------
@@ -447,6 +460,20 @@ static uint64_t get_info(uint32_t type, uint32_t handle, uint64_t sub, uint32_t*
 }
 
 static void svc_dispatch_impl(Ctx* c, uint32_t imm);
+
+bool guest_thread_finished(void* guest_thread) {
+    KThread* t = static_cast<KThread*>(guest_thread);
+    if (!t) return true;
+    std::lock_guard<std::mutex> lk(g_k);
+    return t->exited;
+}
+
+void wait_guest_thread(void* guest_thread) {
+    KThread* t = static_cast<KThread*>(guest_thread);
+    if (!t) return;
+    std::unique_lock<std::mutex> lk(g_k);
+    g_sync.wait(lk, [&] { return t->exited; });
+}
 
 void svc_dispatch(Ctx* c, uint32_t imm) {
     KThread* t = t_cur;
@@ -531,7 +558,7 @@ static void svc_dispatch_impl(Ctx* c, uint32_t imm) {
         x[1] = 0;
         break;
     }
-    case 0x07: log("svcExitProcess"); ExitProcess(0);
+    case 0x07: log("svcExitProcess"); std::exit(0);
     case 0x08: {                                              // CreateThread(entry, arg, sp, prio, core)
         uint32_t h = 0;
         rc = create_thread(x[1], x[2], x[3], (int)x[4], (int)(int32_t)x[5], &h);
@@ -539,10 +566,10 @@ static void svc_dispatch_impl(Ctx* c, uint32_t imm) {
         break;
     }
     case 0x09: rc = start_thread((uint32_t)x[0]); break;
-    case 0x0A: mark_exited(t_cur); ExitThread(0);             // ExitThread (guest frames own no host state)
+    case 0x0A: mark_exited(t_cur); pthread_exit(nullptr);             // ExitThread (guest frames own no host state)
     case 0x0B: {                                              // SleepThread(ns)
         int64_t ns = (int64_t)x[0];
-        if (ns <= 0) SwitchToThread();
+        if (ns <= 0) sched_yield();
         else std::this_thread::sleep_for(std::chrono::nanoseconds(ns));
         break;
     }
