@@ -69,6 +69,10 @@ jobs:
           test -s "$support_dir/sce_module/libSceFios2.prx"
           test -s "$support_dir/sce_sys/about/right.sprx"
           echo "PS4_SUPPORT_MODULES_DIR=$support_dir" >> "$GITHUB_ENV"
+          tar --exclude='*.prx' --exclude='*.o' --exclude='*.elf' --exclude='*.oelf' --exclude='*/x64' \
+            -czf "$RUNNER_TEMP/openorbis-support-source-v0.5.4.tar.gz" \
+            -C "$source_dir" LICENSE \
+            src/modules/libc src/modules/libSceFios2 src/modules/right
 
       - name: Test PS4 persistent storage behavior on host
         run: |
@@ -164,5 +168,6 @@ jobs:
             platform/ps4/bootstrap/build/letsgo_ps4_bootstrap.elf
             platform/ps4/bootstrap/eboot.bin
             out/pkg/IV0000-LGPX00001_00-LGPBOOTSTRAP0000.pkg
+            ${{ runner.temp }}/openorbis-support-source-v0.5.4.tar.gz
           if-no-files-found: error
           retention-days: 7
