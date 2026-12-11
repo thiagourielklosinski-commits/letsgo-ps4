@@ -67,14 +67,13 @@ set_entry() {
 }
 set_entry APP_TYPE Integer 4 1
 set_entry ATTRIBUTE Integer 4 0
-set_entry CATEGORY Utf8 4 gde
-set_entry FORMAT Utf8 4 obs
+set_entry CATEGORY Utf8 4 gd
 set_entry CONTENT_ID Utf8 48 "$CONTENT_ID"
 set_entry TITLE_ID Utf8 12 "$TITLE_ID"
 set_entry TITLE Utf8 128 "$TITLE"
 set_entry VERSION Utf8 8 "$VERSION"
 set_entry APP_VER Utf8 8 "$VERSION"
-set_entry SYSTEM_VER Integer 4 1020
+set_entry SYSTEM_VER Integer 4 0
 set_entry DOWNLOAD_DATA_SIZE Integer 4 0
 
 (
