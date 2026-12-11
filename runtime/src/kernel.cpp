@@ -1,3 +1,10 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE 1
+#endif
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 // Horizon kernel subset: handles, threads, mutex/condvar arbitration, address
 // arbiter, events, waits, memory and info SVCs. Semantics follow the
 // documented kernel behaviour (switchbrew, Atmosphere's mesosphere).
