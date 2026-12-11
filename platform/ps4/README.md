@@ -9,7 +9,7 @@ CI verifies the OpenOrbis toolchain smoke build, bootstrap ELF/EBOOT generation,
 ## Integration interfaces added
 
 - `runtime/runtime_bridge.h/.cpp`: platform init, per-frame input polling and shutdown. It connects persistent storage and the existing DualShock 4 adapter. It still must be wired into the actual game runtime entry point and compiled with the runtime.
-- `graphics/graphics_backend.h/.cpp`: explicit graphics backend boundary. The current implementation deliberately reports unavailable; it is not a renderer.
+- `graphics/graphics_backend.h/.cpp`: first native PS4 startup-display backend using OpenOrbis `SceVideoOut`, kernel direct memory, two CPU framebuffers, flip submission, a loading-bar primitive and a missing-game panel. This is a software 2D startup renderer; it is not the game's accelerated GNM renderer and is not yet called by the bootstrap entry point. The requested Pikachu title image and readable font/text layer still need to be packaged/wired.
 - `package/build_pkg.sh`: production packaging now requires `runtime/build/eboot.bin` and refuses to fall back to the bootstrap.
 - `package/build_bootstrap_pkg.sh`: separate bootstrap-only packaging smoke test used by CI.
 
@@ -21,6 +21,6 @@ The installer core supports local-file staging and callback-driven HTTPS downloa
 
 ## Major remaining work
 
-The upstream runtime is Windows-oriented and uses SDL3/Vulkan. A real PS4 port still needs platform-neutral startup and OS services, filesystem, virtual memory, threads/synchronization, timing, guest runtime integration, audio, and a separately implemented GNM/GNMX renderer. Changing compiler flags alone cannot provide those services.
+The upstream runtime is Windows-oriented and uses SDL3/Vulkan. The startup renderer does not replace the game's renderer. A real PS4 port still needs platform-neutral startup and OS services, filesystem, virtual memory, threads/synchronization, timing, guest runtime integration, audio, and a separately implemented GNM/GNMX renderer. Changing compiler flags alone cannot provide those services.
 
 See [PS4_BUILD_STATUS.md](../../docs/PS4_BUILD_STATUS.md) for the full milestone checklist. Use only game data the user is legally entitled to use; never commit dumps, keys, firmware or proprietary SDK files.
