@@ -49,6 +49,27 @@ jobs:
           test -f "$sdk_root/lib/crt1.o"
           test -x "$sdk_root/bin/linux/create-fself"
 
+      - name: Build OpenOrbis support PRX modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$RUNNER_TEMP/openorbis-source"
+          support_dir="$RUNNER_TEMP/ps4-support-modules"
+          git clone --depth 1 --branch v0.5.4 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git "$source_dir"
+          for module in libc libSceFios2 right; do
+            make -C "$source_dir/src/modules/$module" \
+              OO_PS4_TOOLCHAIN="$OO_PS4_TOOLCHAIN" CC=clang LD=ld.lld
+          done
+          mkdir -p "$support_dir/sce_module" "$support_dir/sce_sys/about"
+          cp "$source_dir/src/modules/libc/libc.prx" "$support_dir/sce_module/libc.prx"
+          cp "$source_dir/src/modules/libSceFios2/libSceFios2.prx" "$support_dir/sce_module/libSceFios2.prx"
+          cp "$source_dir/src/modules/right/right.sprx" "$support_dir/sce_sys/about/right.sprx"
+          test -s "$support_dir/sce_module/libc.prx"
+          test -s "$support_dir/sce_module/libSceFios2.prx"
+          test -s "$support_dir/sce_sys/about/right.sprx"
+          echo "PS4_SUPPORT_MODULES_DIR=$support_dir" >> "$GITHUB_ENV"
+
       - name: Test PS4 persistent storage behavior on host
         run: |
           cmake -S platform/ps4/storage-tests -B "$RUNNER_TEMP/ps4-storage-tests"
