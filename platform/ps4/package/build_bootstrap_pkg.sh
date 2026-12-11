@@ -13,7 +13,7 @@ VERSION="${PKG_VERSION:-01.00}"
 CONTENT_LABEL="${PKG_CONTENT_LABEL:-LGPBOOTSTRAP0000}"
 OUT_DIR="${PKG_OUT_DIR:-$REPO_ROOT/out/pkg}"
 STAGE="$REPO_ROOT/out/pkg-stage"
-ICON_FILE="${PS4_ICON_FILE:-$PS4_DIR/assets/icon0.png}"
+ICON_FILE="${PS4_ICON_FILE:-$PS4_DIR/icon0.png}"
 
 if [[ -z "$SDK" || ! -d "$SDK" ]]; then
   echo "ERROR: set OO_PS4_TOOLCHAIN to the extracted OpenOrbis SDK root" >&2
@@ -43,7 +43,7 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -s "$BOOTSTRAP_DIR/eboot.bin" ]] || { echo "ERROR: build bootstrap first" >&2; exit 2; }
 [[ -s "$ICON_FILE" ]] || {
   echo "ERROR: icon not found: $ICON_FILE" >&2
-  echo "Place the Switch icon at platform/ps4/assets/icon0.png (512x512 PNG)." >&2
+  echo "Place the Switch icon at platform/ps4/icon0.png (512x512 PNG)." >&2
   echo "Alternatively set PS4_ICON_FILE to the local PNG path." >&2
   exit 2
 }
