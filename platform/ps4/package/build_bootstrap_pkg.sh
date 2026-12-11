@@ -79,6 +79,10 @@ set_entry DOWNLOAD_DATA_SIZE Integer 4 0
 (
   cd "$STAGE"
   "$CREATE_GP4" -out pkg.gp4 --content-id="$CONTENT_ID" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx sce_sys/about/right.sprx"
+  echo "Staged PKG files:"
+  find . -type f -print | sort
+  echo "Generated GP4 manifest:"
+  cat pkg.gp4
   "$PKG_TOOL" pkg_build pkg.gp4 "$OUT_DIR"
 )
 PKG_PATH="$OUT_DIR/$CONTENT_ID.pkg"
