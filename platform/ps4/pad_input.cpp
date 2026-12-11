@@ -72,7 +72,7 @@ void poll() {
     if (data.analogButtons.l2 > 127)  state.buttons |= bit(ZL);
     if (data.analogButtons.r2 > 127)  state.buttons |= bit(ZR);
     if (b & ORBIS_PAD_BUTTON_OPTIONS) state.buttons |= bit(PLUS);
-    if (b & ORBIS_PAD_BUTTON_SHARE)   state.buttons |= bit(MINUS);
+    if (b & ORBIS_PAD_BUTTON_TOUCH_PAD) state.buttons |= bit(MINUS);
 
     if (b & ORBIS_PAD_BUTTON_LEFT)  state.buttons |= bit(LEFT);
     if (b & ORBIS_PAD_BUTTON_UP)    state.buttons |= bit(UP);
