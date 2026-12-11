@@ -1,4 +1,5 @@
 name: PS4 OpenOrbis smoke build
+# Re-run packaging after switching the app icon to a repository-local image.
 
 on:
   workflow_dispatch:
