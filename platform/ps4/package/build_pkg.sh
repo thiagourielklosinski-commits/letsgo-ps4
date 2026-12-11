@@ -12,6 +12,7 @@ TITLE_ID="${PKG_TITLE_ID:-LGPX00001}"
 VERSION="${PKG_VERSION:-01.00}"
 CONTENT_LABEL="${PKG_CONTENT_LABEL:-LGPPS4GAME00000}"
 OUT_DIR="${PKG_OUT_DIR:-$REPO_ROOT/out/pkg}"
+ICON_FILE="${PS4_ICON_FILE:-$REPO_ROOT/icon0.jpg}"
 STAGE="$REPO_ROOT/out/pkg-stage"
 
 if [[ -z "$SDK" || ! -d "$SDK" ]]; then
@@ -40,11 +41,12 @@ CREATE_GP4="$TOOLS_DIR/create-gp4"
 [[ -x "$PKG_TOOL" ]] || { echo "ERROR: PkgTool.Core missing: $PKG_TOOL" >&2; exit 2; }
 [[ -x "$CREATE_GP4" ]] || { echo "ERROR: create-gp4 missing: $CREATE_GP4" >&2; exit 2; }
 [[ -s "$RUNTIME_EBOOT" ]] || { echo "ERROR: real runtime EBOOT missing: $RUNTIME_EBOOT (refusing to package bootstrap)" >&2; exit 2; }
+[[ -s "$ICON_FILE" ]] || { echo "ERROR: custom icon not found: $ICON_FILE" >&2; echo "Place your own icon0.jpg in the repository root or set PS4_ICON_FILE." >&2; exit 2; }
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sce_sys" "$OUT_DIR"
 cp "$RUNTIME_EBOOT" "$STAGE/eboot.bin"
-python3 "$HERE/make_placeholder_icon.py" "$STAGE/sce_sys/icon0.png"
+convert "$ICON_FILE" -resize 512x512^ -gravity center -extent 512x512 -strip -define png:color-type=2 "$STAGE/sce_sys/icon0.png"
 
 SFO="$STAGE/sce_sys/param.sfo"
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
