@@ -81,4 +81,17 @@ set_entry DOWNLOAD_DATA_SIZE Integer 4 0
 PKG_PATH="$OUT_DIR/$CONTENT_ID.pkg"
 [[ -s "$PKG_PATH" ]] || { echo "ERROR: expected package not created: $PKG_PATH" >&2; exit 1; }
 "$PKG_TOOL" pkg_validate "$PKG_PATH"
-echo "PKG validation passed: $PKG_PATH"
+VERIFY_DIR="$(mktemp -d)"
+trap 'rm -rf "$VERIFY_DIR"' EXIT
+"$PKG_TOOL" pkg_extractinnerpfs "$PKG_PATH" "$VERIFY_DIR/inner.pfs"
+"$PKG_TOOL" pfs_extract "$VERIFY_DIR/inner.pfs" "$VERIFY_DIR/inner"
+for required in \
+  sce_module/libc.prx \
+  sce_module/libSceFios2.prx \
+  sce_sys/about/right.sprx; do
+  [[ -s "$VERIFY_DIR/inner/$required" ]] || {
+    echo "ERROR: package inner PFS is missing $required" >&2
+    exit 1
+  }
+done
+echo "PKG validation and support-module extraction passed: $PKG_PATH"
